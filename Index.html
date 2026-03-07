@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Reduction Calculator</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f4f4;
+padding:20px;
+margin:0;
+}
+
+.container{
+background:white;
+padding:20px;
+max-width:420px;
+margin:auto;
+border-radius:8px;
+box-shadow:0 2px 8px rgba(0,0,0,0.15);
+}
+
+input{
+width:100%;
+padding:14px;
+margin-top:10px;
+font-size:18px;
+box-sizing:border-box;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:15px;
+font-size:18px;
+background:#2c7be5;
+color:white;
+border:none;
+border-radius:5px;
+}
+
+.price{
+margin-top:25px;
+font-size:56px;
+font-weight:bold;
+text-align:center;
+}
+
+.warning{
+margin-top:20px;
+font-size:28px;
+font-weight:bold;
+color:#c40000;
+text-align:center;
+}
+
+details{
+margin-top:20px;
+font-size:14px;
+}
+
+summary{
+cursor:pointer;
+font-weight:bold;
+}
+
+.subtitle{
+color:#555;
+margin-top:-5px;
+margin-bottom:10px;
+}
+
+.nb{
+color:#c40000;
+font-weight:bold;
+margin-top:-5px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Reduction Calculator</h2>
+
+<p class="nb">
+NB: Not for items with short use-by dates such as milk and cheese
+</p>
+
+<p class="subtitle">For price reductions to be added at the end of day</p>
+
+<label>Price (£)</label>
+<input type="number" id="price" step="0.01">
+
+<label>Use By Date</label>
+<input type="date" id="useby">
+
+<button onclick="calculate()">Calculate</button>
+
+<div class="price" id="resultPrice"></div>
+<div class="warning" id="warningText"></div>
+
+<details>
+<summary>View calculation details</summary>
+
+<div id="debugPanel" style="margin-top:10px;"></div>
+
+<div style="margin-top:15px">
+
+<strong>Reduction policy</strong><br><br>
+
+7 days before Use By → 10% reduction<br>
+6 days before → 20% reduction<br>
+5 days before → 30% reduction<br>
+4 days before → 40% reduction<br>
+3–0 days before → 50% reduction<br><br>
+
+Reductions are applied at the end of the day.<br><br>
+
+<strong>Saturday rule</strong><br>
+The shop is closed Sunday and Monday.<br>
+Items with use-by dates of the immediate Sunday or Monday are waste items.
+
+</div>
+
+</details>
+
+</div>
+
+<script>
+
+let autoMode = false;
+
+document.getElementById("price").addEventListener("input", function(){
+if(autoMode) calculate();
+});
+
+document.getElementById("useby").addEventListener("input", function(){
+if(autoMode) calculate();
+});
+
+function calculate(){
+
+autoMode = true;
+
+const price = parseFloat(document.getElementById("price").value);
+const useByValue = document.getElementById("useby").value;
+
+if(!price || !useByValue) return;
+
+const today = new Date();
+const useBy = new Date(useByValue);
+
+today.setHours(0,0,0,0);
+useBy.setHours(0,0,0,0);
+
+document.getElementById("warningText").innerHTML="";
+
+/* Past use-by check */
+
+if(useBy < today){
+
+document.getElementById("resultPrice").innerHTML="";
+document.getElementById("warningText").innerHTML=
+"DO NOT SELL – Past Use By Date";
+
+return;
+
+}
+
+const msPerDay = 86400000;
+let daysRemaining = Math.floor((useBy - today)/msPerDay);
+
+/* Saturday waste rule */
+
+if(today.getDay() === 6){
+
+const useByDay = useBy.getDay();
+
+if((useByDay === 0 || useByDay === 1) && daysRemaining <= 2){
+
+document.getElementById("resultPrice").innerHTML="";
+document.getElementById("warningText").innerHTML=
+"Use by date before Tuesday – waste item";
+
+return;
+
+}
+
+}
+
+/* Discount ladder */
+
+let discount = 0;
+
+if(daysRemaining >= 8){
+discount = 0;
+}
+
+else if(daysRemaining === 7){
+discount = 0.10;
+}
+
+else if(daysRemaining === 6){
+discount = 0.20;
+}
+
+else if(daysRemaining === 5){
+discount = 0.30;
+}
+
+else if(daysRemaining === 4){
+discount = 0.40;
+}
+
+else{
+discount = 0.50;
+}
+
+const newPrice = price*(1-discount);
+
+document.getElementById("resultPrice").innerHTML =
+"£"+newPrice.toFixed(2);
+
+document.getElementById("price").focus();
+
+/* Debug info */
+
+document.getElementById("debugPanel").innerHTML =
+"Days remaining: "+daysRemaining+"<br>"+
+"Discount applied: "+(discount*100)+"%";
+
+}
+
+</script>
+
+</body>
+
+</html>
